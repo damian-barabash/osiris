@@ -8,7 +8,7 @@ import { StrictMode, useCallback, useEffect, useRef, useState, type ReactNode } 
 import { createRoot } from "react-dom/client";
 import { FN, SUPABASE_KEY, WEB_VERSION } from "@/config";
 import { installErrorReporting } from "@/lib/report";
-import { Appear, Button, Card, Collapse, CountUp, EmptyState, Field, Icon, Logo, LogoMark, Osi, Overlays, Pill, Row, SectionTitle, SheetHeader, Switch, Tag, Wordmark, confirm, openSheet, toast } from "@/ui";
+import { Appear, Button, Card, Collapse, CountUp, EmptyState, Field, Icon, Logo, LogoMark, Osi, Overlays, Pill, Row, SectionTitle, SheetHeader, Switch, Tag, Wordmark, confirm, openSheet, toast, type OsiMood } from "@/ui";
 
 // страница не должна работать внутри чужого фрейма (кликджекинг): заголовок frame-ancestors на GitHub Pages задать нельзя
 if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("framed"); }
@@ -25,7 +25,7 @@ async function api<T = J>(action: string, body: J = {}): Promise<T> {
   if (!r.ok) throw new Error(d.error ?? `HTTP ${r.status}`);
   return d as T;
 }
-const ERR: Record<string, string> = { credentials: "Неверная почта или пароль", rate: "Слишком много попыток. Подожди 15 минут.", weak_password: "Пароль — минимум 10 символов", exists: "Такой админ уже есть", self: "Себя отключить нельзя", last: "Нельзя отключить последнего админа", confirm: "Почта для подтверждения не совпала", email: "Проверь адрес почты", server: "Ошибка сервера — см. раздел «Ошибки»" };
+const ERR: Record<string, string> = { credentials: "Неверная почта или пароль", rate: "Слишком много попыток. Подожди 15 минут.", weak_password: "Пароль — минимум 10 символов", exists: "Такой админ уже есть", self: "Себя отключить нельзя", last: "Нельзя отключить последнего админа", confirm: "Почта для подтверждения не совпала", email: "Проверь адрес почты", options: "Нужно хотя бы два варианта", locked: "Варианты открытого голосования нельзя добавлять и убирать", server: "Ошибка сервера — см. раздел «Ошибки»" };
 const say = (e: unknown) => toast(ERR[(e as Error).message] ?? String((e as Error).message), "error");
 
 const fmtDate = (s?: string | null) => (s ? new Date(s).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
@@ -389,7 +389,7 @@ function Admins({ onAuth, me }: { onAuth: () => void; me: J }) {
   const add = () => openSheet((close) => <AdminForm close={close} done={reload} onAuth={onAuth} />);
   const pass = (a?: J) => openSheet((close) => <PassForm target={a} close={close} onAuth={onAuth} />);
   if (!d) return <Loading />;
-  const LOG: J = { login: "вход", login_failed: "неудачный вход", user_plan: "смена тарифа", user_ban: "блокировка", user_unban: "разблокировка", user_delete: "удаление аккаунта", error_resolve: "ошибка закрыта", ip_block: "блокировка адреса", ip_unblock: "адрес разблокирован", guest_reset: "вопросы возвращены", settings_set: "настройка", release_add: "выпуск записан", admin_add: "новый админ", admin_disable: "админ отключён", admin_enable: "админ включён", admin_password: "смена пароля", waitlist_delete: "удаление из листа" };
+  const LOG: J = { login: "вход", login_failed: "неудачный вход", user_plan: "смена тарифа", user_ban: "блокировка", user_unban: "разблокировка", user_delete: "удаление аккаунта", error_resolve: "ошибка закрыта", ip_block: "блокировка адреса", ip_unblock: "адрес разблокирован", guest_reset: "вопросы возвращены", settings_set: "настройка", release_add: "выпуск записан", poll_save: "голосование сохранено", poll_open: "голосование открыто", poll_close: "голосование закрыто", poll_delete: "голосование удалено", admin_add: "новый админ", admin_disable: "админ отключён", admin_enable: "админ включён", admin_password: "смена пароля", waitlist_delete: "удаление из листа" };
   return (
     <>
       <SectionTitle trailing={<Button small icon="user-plus" onClick={add}>Добавить админа</Button>}>Администраторы</SectionTitle>
@@ -433,6 +433,154 @@ function PassForm({ target, close, onAuth }: { target?: J; close: () => void; on
       <Field label="Новый пароль (от 10 символов)" value={pass} onChange={setPass} type="password" autoComplete="new-password" />
       <p className="ad-hint">После смены пароля все сессии этой учётной записи закрываются.</p>
     </>
+  );
+}
+
+
+// ------------------------------------------------------------------ голосования «Умницы»
+type Tx = Partial<Record<"ru" | "pl" | "en", string>>;
+const PLANGS = [["ru", "RU"], ["pl", "PL"], ["en", "EN"]] as const;
+const MOODS: [OsiMood, string][] = [["excited", "Восторг"], ["happy", "Радость"], ["calm", "Спокойствие"], ["thinking", "Думает"], ["listening", "Слушает"], ["worried", "Волнуется"], ["sleepy", "Сонный"], ["sad", "Грустный"]];
+const DEF_TITLE = "Что добавить в OSIRIS дальше?";
+const DEF_INTRO = "Ты на «Умнице» — поэтому именно ты решаешь, что появится в OSIRIS дальше. Выбери, что тебе нужнее всего.";
+const txt = (t?: Tx, l = "ru") => (t?.[l as keyof Tx] || t?.ru || t?.pl || t?.en || "").trim();
+const STATUS: J = { draft: ["Черновик", "slate"], open: ["Идёт", "orange"], closed: ["Закрыто", "charcoal"] };
+const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
+
+function PollsSection({ onAuth }: { onAuth: () => void }) {
+  const [d, reload] = useLoad<J>("polls", {}, [], onAuth);
+  const [open, setOpen] = useState<number | null>(null);
+  useEffect(() => { const t = setInterval(reload, 60_000); return () => clearInterval(t); }, [reload]);
+  const act = async (action: string, body: J, ok: string) => { try { await api(action, body); toast(ok); reload(); } catch (e) { e instanceof AuthError ? onAuth() : say(e); } };
+  const edit = (p?: J) => openSheet((close) => <PollEditor poll={p} close={close} done={reload} onAuth={onAuth} />, { wide: true });
+  const polls: J[] = d?.polls ?? [];
+  const hasOpen = polls.some((p) => p.status === "open");
+  return (
+    <>
+      <p className="ad-hint">Голосование видят только пользователи с действующей «Умницей»: при входе в приложение и веб-версию всплывает окно с Оси и вариантами. Кто скрыл окно — найдёт голосование первой вкладкой в настройках, пока не проголосует. Открытым может быть только одно голосование.</p>
+      <SectionTitle trailing={<Button small icon="add" onClick={() => edit()}>Новое голосование</Button>}>Голосования</SectionTitle>
+      {!d ? <Loading /> : !polls.length ? <EmptyState title="Голосований ещё не было" text="Создай первое: выбери эмоцию Оси, напиши варианты функций и открой голосование." mood="excited" action="Создать" onAction={() => edit()} /> : (
+        <div className="ad-list">
+          {polls.map((p, i) => {
+            const total = Number(p.voted) || 0, waiting = Math.max(0, p.eligible - total - p.hidden);
+            const max = Math.max(1, ...p.options.map((o: J) => o.votes), p.custom.length);
+            const rows: [string, number, string][] = [...p.options.map((o: J) => [txt(o.text), o.votes, "orange"] as [string, number, string]), ...(p.allow_custom ? [["Свой вариант", p.custom.length, "lavender"] as [string, number, string]] : [])];
+            return (
+              <Appear key={p.id} i={i}>
+                <Card className="ad-poll" seed={i}>
+                  <div className="ad-poll-top">
+                    <Osi size={58} mood={p.mood} animate={p.status === "open"} />
+                    <div><b>{txt(p.title) || DEF_TITLE}</b><small>{p.status === "draft" ? `создано ${fmtDate(p.created_at)}` : `открыто ${fmtDate(p.opened_at)}${p.closed_at ? ` · закрыто ${fmtDate(p.closed_at)}` : ""}`}</small></div>
+                    <Tag color={STATUS[p.status][1]} filled>{STATUS[p.status][0]}</Tag>
+                  </div>
+                  {p.status !== "draft" && (
+                    <div className="ad-user-grid">
+                      {([["Проголосовали", `${total} из ${p.eligible} (${pct(total, p.eligible)} %)`], ["Скрыли окно", p.hidden], ["Ещё не видели", waiting], ["Платформы", Object.entries(p.platforms).map(([k, v]) => `${k} ${v}`).join(" · ") || "—"], ["Языки", Object.entries(p.langs).map(([k, v]) => `${k} ${v}`).join(" · ") || "—"]] as [string, ReactNode][]).map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}
+                    </div>
+                  )}
+                  <div className="ad-funnel ad-poll-bars">
+                    {rows.map(([label, v, col], k) => <div key={k}><span title={label}>{label}</span><em><i style={{ width: `${Math.max(p.status === "draft" ? 0 : 2, (v / max) * 100)}%`, background: `var(--${col})`, animationDelay: `${k * 60}ms` }} /></em><b>{p.status === "draft" ? "—" : `${v} · ${pct(v, total)} %`}</b></div>)}
+                  </div>
+                  {!!p.custom.length && (
+                    <>
+                      <button type="button" className="ad-poll-more" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>Свои варианты ({p.custom.length}) <Icon name={open === p.id ? "up" : "down"} size={16} /></button>
+                      <Collapse open={open === p.id}>
+                        <div className="ad-poll-custom">{p.custom.map((c: J, k: number) => <div key={k}><p>{c.text}</p><small>{c.name || "Без имени"} · {c.lang ?? "—"} · {c.platform ?? "—"} · {fmtDate(c.at)}</small></div>)}</div>
+                      </Collapse>
+                    </>
+                  )}
+                  <div className="ad-actions">
+                    <Button small ghost icon="pencil" onClick={() => edit(p)}>Изменить</Button>
+                    {p.status !== "open" && <Button small icon="rocket" color="orange" onClick={async () => { if (await confirm("Открыть голосование?", { text: `Окно появится у всех на «Умнице» (сейчас ${p.eligible}) при следующем входе в приложение или веб-версию.${hasOpen ? " Текущее открытое голосование закроется." : ""}`, action: "Открыть", danger: false })) void act("poll_open", { id: p.id }, "Голосование открыто"); }}>{p.status === "closed" ? "Открыть снова" : "Открыть голосование"}</Button>}
+                    {p.status === "open" && <Button small ghost icon="lock" onClick={async () => { if (await confirm("Закрыть голосование?", { text: "Окно и вкладка в настройках пропадут у всех. Результаты сохранятся.", action: "Закрыть", danger: false })) void act("poll_close", { id: p.id }, "Голосование закрыто"); }}>Закрыть</Button>}
+                    <Button small danger icon="trash" onClick={async () => { if (await confirm("Удалить голосование?", { text: total ? `Вместе с ним удалятся ${total} голосов. Это нельзя отменить.` : "Это нельзя отменить.", action: "Удалить" })) void act("poll_delete", { id: p.id }, "Удалено"); }}>Удалить</Button>
+                  </div>
+                </Card>
+              </Appear>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
+
+function PollEditor({ poll, close, done, onAuth }: { poll?: J; close: () => void; done: () => void; onAuth: () => void }) {
+  const locked = !!poll && poll.status !== "draft"; // за варианты уже голосуют: только правка текста
+  const [lang, setLang] = useState<"ru" | "pl" | "en">("ru");
+  const [mood, setMood] = useState<OsiMood>(poll?.mood ?? "excited");
+  const [title, setTitle] = useState<Tx>(poll?.title ?? {});
+  const [intro, setIntro] = useState<Tx>(poll?.intro ?? {});
+  const [custom, setCustom] = useState<boolean>(poll?.allow_custom ?? true);
+  const [opts, setOpts] = useState<{ id?: number; text: Tx; k: number }[]>(() => poll?.options?.map((o: J, k: number) => ({ id: o.id, text: o.text, k })) ?? [{ text: {}, k: 0 }, { text: {}, k: 1 }]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const seq = useRef(100);
+  const filled = opts.filter((o) => txt(o.text));
+  const missing = (l: string) => [title, intro].some((t) => txt(t) && !t[l as keyof Tx]?.trim()) || filled.some((o) => !o.text[l as keyof Tx]?.trim());
+  const setOpt = (k: number, v: string) => setOpts((xs) => xs.map((o) => (o.k === k ? { ...o, text: { ...o.text, [lang]: v } } : o)));
+  const translate = async () => {
+    setBusy("tr");
+    try {
+      const r = await api<J>("poll_translate", { title, intro, options: opts.map((o) => o.text) });
+      setTitle(r.title); setIntro(r.intro); setOpts((xs) => xs.map((o, i) => ({ ...o, text: r.options[i] ?? o.text })));
+      toast("Переводы заполнены — проверь их");
+    } catch (e) { e instanceof AuthError ? onAuth() : toast("Не получилось перевести", "error"); }
+    setBusy(null);
+  };
+  const save = async (andOpen: boolean) => {
+    if (filled.length < 2) return toast("Нужно хотя бы два варианта", "error");
+    if (andOpen && !(await confirm("Сохранить и открыть?", { text: "Окно появится у всех на «Умнице» при следующем входе. Текущее открытое голосование закроется.", action: "Открыть", danger: false }))) return;
+    setBusy(andOpen ? "open" : "save");
+    try {
+      const r = await api<J>("poll_save", { id: poll?.id, mood, title, intro, allow_custom: custom, options: filled.map((o) => ({ id: o.id, text: o.text })) });
+      if (andOpen) await api("poll_open", { id: r.id });
+      toast(andOpen ? "Голосование открыто" : "Сохранено");
+      close(); done();
+    } catch (e) { e instanceof AuthError ? onAuth() : say(e); }
+    setBusy(null);
+  };
+  return (
+    <div className="ad-poll-ed">
+      <SheetHeader title={poll ? "Голосование" : "Новое голосование"} close={close} />
+      {locked && <p className="ad-hint">Голосование уже {poll!.status === "open" ? "идёт" : "проходило"}: варианты нельзя добавить или убрать, только поправить текст.</p>}
+      <SectionTitle>Эмоция Оси в окне</SectionTitle>
+      <div className="ad-moods" role="radiogroup" aria-label="Эмоция Оси">
+        {MOODS.map(([m, label]) => (
+          <button key={m} type="button" role="radio" aria-checked={mood === m} className={mood === m ? "on" : ""} onClick={() => setMood(m)}>
+            <Osi size={52} mood={m} animate={mood === m} /><small>{label}</small>
+          </button>
+        ))}
+      </div>
+      <div className="ad-pills ad-poll-langs">
+        {PLANGS.map(([l, label]) => <Pill key={l} dense selected={lang === l} badge={missing(l) ? 1 : undefined} onClick={() => setLang(l)}>{label}</Pill>)}
+        <Button small ghost icon="globe" busy={busy === "tr"} onClick={translate}>Заполнить переводы</Button>
+      </div>
+      <p className="ad-hint">Пиши на одном языке и нажми «Заполнить переводы» — Оси переведёт пустые поля, написанное не тронет. Человек видит текст на языке своего приложения; если его нет — на любом из написанных.</p>
+      <Field label="Вопрос" value={title[lang] ?? ""} onChange={(v) => setTitle({ ...title, [lang]: v })} hint={lang === "ru" ? `Пусто — «${DEF_TITLE}»` : "Пусто — стандартный вопрос"} maxLength={160} />
+      <Field label="Короткий текст" value={intro[lang] ?? ""} onChange={(v) => setIntro({ ...intro, [lang]: v })} hint={lang === "ru" ? `Пусто — «${DEF_INTRO}»` : "Пусто — стандартный текст про «Умницу»"} maxLines={3} maxLength={600} />
+      <SectionTitle>Варианты</SectionTitle>
+      {opts.map((o, i) => (
+        <div key={o.k} className="ad-poll-opt">
+          <span>{i + 1}</span>
+          <Field value={o.text[lang] ?? ""} onChange={(v) => setOpt(o.k, v)} hint={txt(o.text) && !o.text[lang] ? `${txt(o.text)} (нет перевода)` : "Например: синхронизация с Google Календарём"} maxLength={160} />
+          {!locked && opts.length > 2 && <button type="button" aria-label="Убрать вариант" onClick={() => setOpts((xs) => xs.filter((x) => x.k !== o.k))}><Icon name="close" size={16} /></button>}
+        </div>
+      ))}
+      {!locked && opts.length < 12 && <Button small ghost icon="add" onClick={() => setOpts((xs) => [...xs, { text: {}, k: seq.current++ }])}>Добавить вариант</Button>}
+      <Row title="«Свой вариант»" sub="Последним пунктом — поле, где человек пишет свою идею"><Switch value={custom} onChange={setCustom} /></Row>
+      <SectionTitle>Как это увидит человек ({PLANGS.find((x) => x[0] === lang)![1]})</SectionTitle>
+      <Card className="ad-poll-preview" seed={5}>
+        <Osi size={84} mood={mood} />
+        <b>{title[lang]?.trim() || txt(title) || DEF_TITLE}</b>
+        <p>{intro[lang]?.trim() || txt(intro) || DEF_INTRO}</p>
+        {filled.map((o) => <span key={o.k}>{o.text[lang]?.trim() || txt(o.text)}</span>)}
+        {custom && <span>Свой вариант…</span>}
+      </Card>
+      <div className="ad-poll-save">
+        <Button expand ghost busy={busy === "save"} onClick={() => void save(false)}>{poll ? "Сохранить" : "Сохранить черновик"}</Button>
+        {poll?.status !== "open" && <Button expand color="orange" icon="rocket" busy={busy === "open"} onClick={() => void save(true)}>Сохранить и открыть</Button>}
+      </div>
+    </div>
   );
 }
 
@@ -514,7 +662,7 @@ function Reports({ onAuth, changed }: { onAuth: () => void; changed: () => void 
   );
 }
 
-const NAV: [string, string, string][] = [["overview", "chart", "Обзор"], ["users", "users", "Пользователи"], ["traffic", "trend", "Трафик"], ["errors", "alert", "Ошибки"], ["reports", "flag", "Жалобы"], ["chat", "chat", "Чат Оси"], ["versions", "rocket", "Версии"], ["waitlist", "mail", "Лист ожидания"], ["admins", "shield", "Админы"]];
+const NAV: [string, string, string][] = [["overview", "chart", "Обзор"], ["users", "users", "Пользователи"], ["traffic", "trend", "Трафик"], ["errors", "alert", "Ошибки"], ["reports", "flag", "Жалобы"], ["polls", "hand", "Голосования"], ["chat", "chat", "Чат Оси"], ["versions", "rocket", "Версии"], ["waitlist", "mail", "Лист ожидания"], ["admins", "shield", "Админы"]];
 
 function Admin() {
   const [me, setMe] = useState<J | null | undefined>(undefined);
@@ -594,7 +742,7 @@ function Admin() {
         </nav>
         <div key={tab} className="page">
           <header className="screen-header"><div className="screen-title"><h1>{title}</h1></div></header>
-          {tab === "users" ? <Users onAuth={out} /> : tab === "traffic" ? <Traffic onAuth={out} /> : tab === "errors" ? <Errors onAuth={out} changed={poll} /> : tab === "reports" ? <Reports onAuth={out} changed={poll} /> : tab === "chat" ? <GuestChat onAuth={out} /> : tab === "versions" ? <Versions onAuth={out} /> : tab === "waitlist" ? <Waitlist onAuth={out} /> : tab === "admins" ? <Admins onAuth={out} me={me} /> : <Overview onAuth={out} go={go} />}
+          {tab === "users" ? <Users onAuth={out} /> : tab === "traffic" ? <Traffic onAuth={out} /> : tab === "errors" ? <Errors onAuth={out} changed={poll} /> : tab === "reports" ? <Reports onAuth={out} changed={poll} /> : tab === "polls" ? <PollsSection onAuth={out} /> : tab === "chat" ? <GuestChat onAuth={out} /> : tab === "versions" ? <Versions onAuth={out} /> : tab === "waitlist" ? <Waitlist onAuth={out} /> : tab === "admins" ? <Admins onAuth={out} me={me} /> : <Overview onAuth={out} go={go} />}
         </div>
       </main>
     </div>

@@ -14,6 +14,7 @@ import { maybeAskMood } from "../screens/mood/moodSheet";
 import { showCapture } from "../screens/capture/capture";
 import { maybeOfferGift } from "../screens/goals/gift";
 import { AiConsent } from "../screens/account/consent";
+import { Polls } from "../screens/plans/poll";
 import { TutorialHost, TutorialScreen, tutorialNeeded } from "../screens/account/Tutorial";
 
 const S = {
@@ -74,6 +75,8 @@ export function Shell() {
       // согласие на работу ИИ предлагаем один раз сами; дальше — только когда человек обращается к Оси
       if (await AiConsent.offerOnce()) return;
       if (await maybeShowCheckin()) return;
+      // голосование «Умницы»: попап, пока человек его не скрыл или не проголосовал (раньше настроения — оно бывает часто)
+      if (await Polls.maybeShow()) return;
       const before = document.querySelectorAll(".sheet-layer").length;
       await maybeAskMood();
       if (!before && !document.querySelector(".sheet-layer")) setTimeout(() => void maybeOfferGift(), 600);

@@ -1,0 +1,26 @@
+/* Голосование «Умницы»: попап, вкладка в настройках. */
+.poll { display: grid; justify-items: center; gap: 10px; padding: 4px 0 2px; }
+.poll h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.15; text-align: center; }
+.poll > p { font-size: 15px; font-weight: 600; line-height: 1.42; text-align: center; }
+.poll p.small { font-size: 13px; color: var(--ink-soft); }
+.poll-list { display: grid; gap: 10px; width: 100%; margin-top: 6px; }
+.poll-choice { display: flex !important; align-items: center; gap: 12px; cursor: pointer; transition: transform 0.18s var(--ease-out); }
+.poll-choice:active { transform: scale(0.985); }
+.poll-choice:focus-visible { outline: 2.5px solid var(--orange); outline-offset: 3px; border-radius: 18px; }
+.poll-choice b { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.poll-choice svg:last-child { opacity: 0.6; flex: none; }
+.poll-check { pointer-events: none; flex: none; display: grid; }
+.poll-custom { width: 100%; min-height: 76px; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--card); color: var(--ink);
+  font: 600 15px/1.4 inherit; resize: vertical; animation: appear 0.3s var(--ease-out) both; }
+.poll-custom:focus { outline: 2px solid var(--orange); outline-offset: 1px; }
+.poll-btns { display: grid; gap: 8px; width: 100%; margin-top: 8px; }
+.poll-done { padding: 14px 0 10px; }
+.poll-done .btn { margin-top: 8px; }
+.poll-path { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 6px 0 2px; }
+.poll-path .card { display: flex !important; align-items: center; gap: 8px; font-size: 15px; }
+.poll-step { animation: poll-step 0.55s var(--ease-back) both; }
+.poll-step.s0 { animation-delay: 0.15s; --r: -9deg; }
+.poll-step.s1 { animation-delay: 0.45s; --r: 0deg; display: grid; }
+.poll-step.s2 { animation-delay: 0.75s; --r: 9deg; }
+@keyframes poll-step { from { opacity: 0; transform: translateY(16px) rotate(var(--r)); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .poll-step { animation: none; } }

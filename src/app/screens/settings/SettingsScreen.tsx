@@ -12,6 +12,7 @@ import { back, nav, useRoute } from "../../router";
 import { Theme, type ThemeMode } from "../../theme";
 import { PaperAvatar, forgetAvatar } from "../../widgets/Avatar";
 import { PlanCards } from "../plans/plans";
+import { PollTab, Polls, usePoll, type Poll } from "../plans/poll";
 import { hasPassword, setPassword, useAuthUser } from "../onboarding/Onboarding";
 import { AiConsent, sitePage } from "../account/consent";
 import { blockedSheet, changeEmailSheet, deleteAccountSheet, exportMyData } from "../account/sheets";
@@ -20,6 +21,7 @@ import { startImport } from "./importSheet";
 import "./SettingsScreen.css";
 
 const TABS = [
+  ["poll", "hand", "Голосование"],
   ["profile", "person", "Профиль"],
   ["plan", "star", "Подписка"],
   ["look", "paint", "Вид"],
@@ -36,8 +38,14 @@ const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } ca
 export default function SettingsScreen() {
   const s = useStore();
   const route = useRoute();
-  const tab: TabId = TABS.find((t) => t[0] === route.query.get("tab"))?.[0] ?? "profile";
-  const index = TABS.findIndex((t) => t[0] === tab);
+  // «Голосование» — первая вкладка, пока у «Умницы» есть открытое голосование без его голоса.
+  // Голосование, ради которого вкладка показана, держим до выхода из настроек: после голоса там «Спасибо».
+  const live = usePoll();
+  const [poll, setPoll] = useState<Poll | null>(live);
+  useEffect(() => { void Polls.refresh().then((p) => { if (p) setPoll((x) => x ?? p); }).catch(() => {}); }, []);
+  const tabs = TABS.filter((t) => t[0] !== "poll" || poll);
+  const tab: TabId = tabs.find((t) => t[0] === route.query.get("tab"))?.[0] ?? (poll ? "poll" : "profile");
+  const index = tabs.findIndex((t) => t[0] === tab);
   const prev = useRef(index);
   const dir = index >= prev.current ? 1 : -1;
   useEffect(() => { prev.current = index; }, [index]);
@@ -53,12 +61,13 @@ export default function SettingsScreen() {
       <ScreenHeader title={tr("Настройки")} back={() => back("/")} />
       <div className="set-body">
         <nav ref={strip} className="set-tabs" aria-label={tr("Настройки")}>
-          {TABS.map(([id, icon, label]) => (
+          {tabs.map(([id, icon, label]) => (
             <Pill key={id} icon={icon} selected={id === tab} onClick={() => id !== tab && nav(`/settings?tab=${id}`, { replace: true })}>{tr(label)}</Pill>
           ))}
         </nav>
         <SlideSwitcher k={tab} dir={dir} className={`set-pane set-pane-${tab}`}>
-          {tab === "profile" ? <ProfileTab s={s} />
+          {tab === "poll" ? <PollTab poll={poll} />
+            : tab === "profile" ? <ProfileTab s={s} />
             : tab === "plan" ? <PlanCards />
             : tab === "look" ? <LookTab s={s} />
             : tab === "notify" ? <NotifyTab s={s} />
