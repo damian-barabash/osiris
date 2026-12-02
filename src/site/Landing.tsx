@@ -180,14 +180,26 @@ const EV: [number, number, number, string, boolean][] = [ // день 0..6, на
   [3, 11, 2, C.teal, true], [3, 19, 1.5, C.sage, false], [4, 9, 4, C.teal, true], [4, 15, 1, C.orange, false], [5, 11, 3, C.butter, false], [6, 13, 2, C.blush, false],
 ];
 
+const WD: Record<SiteLang, string[]> = {
+  ru: ["пн", "вт", "ср", "чт", "пт", "сб", "вс"],
+  pl: ["pon", "wt", "śr", "czw", "pt", "sob", "niedz"],
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+};
+const MONTHS: Record<SiteLang, string[]> = {
+  ru: ["янв", "февр", "март", "апр", "май", "июнь", "июль", "авг", "сент", "окт", "нояб", "дек"],
+  pl: ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"],
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+};
+
 function Views({ c, lang }: { c: Content; lang: SiteLang }) {
   const v = c.views;
   const [tab, setTab] = useState(0);
   const [dir, setDir] = useState(1);
   const [sphere, setSphere] = useState<null | boolean>(null);
-  const loc = { en: "en-GB", pl: "pl-PL", ru: "ru-RU" }[lang];
-  const wd = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(loc, { weekday: "short" }).format(new Date(2026, 10, 23 + i)).replace(".", ""));
-  const months = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(loc, { month: "short" }).format(new Date(2026, i, 1)).replace(".", ""));
+  // Названия — таблицей, не через Intl: в Node (пререндер) и в Safari/iOS данные ICU разные («сент.» / «сент», «Sept» / «Sep»),
+  // и страница при «оживлении» падала с React #418 (текст не совпал с пререндером).
+  const wd = WD[lang];
+  const months = MONTHS[lang];
   const names = [c.osi.demo[0].cards[0][0], c.work.hours.title, c.osi.demo[2].cards[0][0], c.work.clients.title, c.nav.report];
   const ev = EV.filter((e) => sphere === null || e[4] === sphere);
   const go = (i: number) => { setDir(i > tab ? 1 : -1); setTab(i); };
@@ -311,7 +323,8 @@ function Work({ c }: { c: Content }) {
   const [ref, seen] = useSeen<HTMLDivElement>();
   const earned = useCount(4864, seen);
   const owe = useCount(3150, seen);
-  const fmt = (n: number) => Math.round(n).toLocaleString("pl-PL").replace(/ /g, " ");
+  // группы разрядов руками: toLocaleString в Node и в браузерах ставит пробел по-разному (пререндер ≠ браузер)
+  const fmt = (n: number) => { const s = String(Math.round(n)); return s.length < 5 ? s : s.replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0"); }; // как pl-PL: 4864, 12 500
   const bars = [4, 7.5, 8, 0, 6, 8, 8.5, 0, 0, 8, 7, 8, 9, 5];
   const clients: [string, string, number, number][] = [["Marina", C.lavender, 500, 1700], ["Studio Nord", C.sage, 2400, 3600], ["Tomek", C.butter, 900, 1650]];
   return (

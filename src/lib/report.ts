@@ -18,6 +18,18 @@ export function reportError(e: unknown, where = "") {
 }
 
 export function installErrorReporting() {
+  // После выкладки старые файлы (chunk/css с прежним хэшем) пропадают: у человека, открывшего страницу до выкладки,
+  // ленивая загрузка падает «Unable to preload CSS / Failed to fetch dynamically imported module».
+  // Тогда один раз перезагружаем страницу (новый index.html знает новые имена); повтор в течение минуты — уже ошибка.
+  window.addEventListener("vite:preloadError", (ev) => {
+    const KEY = "osiris_preload_reload";
+    let last = 0;
+    try { last = Number(sessionStorage.getItem(KEY) ?? 0); } catch { /* приватный режим */ }
+    if (Date.now() - last < 60_000) return; // уже перезагружали — пусть ошибка дойдёт до админки
+    ev.preventDefault();
+    try { sessionStorage.setItem(KEY, String(Date.now())); } catch { /* */ }
+    location.reload();
+  });
   window.addEventListener("error", (ev) => reportError(ev.error ?? ev.message, "window"));
   window.addEventListener("unhandledrejection", (ev) => reportError(ev.reason, "promise"));
 }

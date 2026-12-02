@@ -113,3 +113,10 @@
 .ad-poll-preview span { width: 100%; padding: 10px 12px; border-radius: 14px; background: var(--card); font-size: 14px; font-weight: 700; text-align: left; }
 .ad-poll-save { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 @media (max-width: 560px) { .ad-poll-save { grid-template-columns: 1fr; } }
+
+/* Разделы с обёрткой (Трафик: div.slide-in вокруг карточек) — те же отступы между блоками, что у страницы. */
+.ad .page .slide-in > * + * { margin-top: 16px; }
+/* Collapse режет всё, что выходит за его содержимое, — в том числе «подъём» (тень) у кнопок снизу.
+   Запас даём внутри содержимого: в закрытом виде он тоже скрыт. */
+.ad .collapse .ad-actions { padding-bottom: 6px; }
+.ad .collapse > div > .btn:last-child { margin-bottom: 6px; }
