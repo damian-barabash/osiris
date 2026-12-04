@@ -120,3 +120,7 @@
    Запас даём внутри содержимого: в закрытом виде он тоже скрыт. */
 .ad .collapse .ad-actions { padding-bottom: 6px; }
 .ad .collapse > div > .btn:last-child { margin-bottom: 6px; }
+
+/* версии по каналам: кнопка «Изменить» в плитке и подсказка в листе */
+.ad-tile .btn { justify-self: start; margin-top: 8px; }
+.ad-hint { margin: 10px 4px 0; font-size: 13px; font-weight: 600; color: var(--ink-soft); }

@@ -78,7 +78,7 @@ const Tile = ({ label, value, sub, color, fmt }: { label: string; value: number;
 
 // ------------------------------------------------------------------ разделы
 function Overview({ onAuth, go }: { onAuth: () => void; go: (k: string) => void }) {
-  const [d, reload] = useLoad<J>("stats", {}, [], onAuth);
+  const [d, reload] = useLoad<J>("stats", { web_version: WEB_VERSION }, [], onAuth);
   useEffect(() => { const t = setInterval(reload, 60_000); return () => clearInterval(t); }, [reload]);
   if (!d) return <Loading />;
   const s = d.stats, c = s.content;
@@ -93,7 +93,7 @@ function Overview({ onAuth, go }: { onAuth: () => void; go: (k: string) => void 
         <Tile label="Сообщений Оси сегодня" value={s.ai_msgs_today} sub={`${num(s.ai_msgs_30d)} за 30 дней`} />
         <Tile label="Гостевой чат сегодня" value={s.guest_today} sub={`${s.guest_30d} за 30 дней · помечено ${s.guest_flagged_30d} · ${usd(s.guest_cost_30d)}`} color="butter" />
         <Tile label="Лист ожидания" value={s.waitlist} sub="почты для письма о выходе" color="lavender" />
-        <Tile label="Версия приложения" value={d.ota?.build ?? 0} fmt={(v) => `${d.ota?.version ?? "—"} (${Math.round(v)})`} sub={`сайт ${WEB_VERSION}`} />
+        <Tile label="Версия приложения" value={d.ota?.build ?? 0} fmt={(v) => `${d.ota?.version ?? "—"} (${Math.round(v)})`} sub={`у тестеров · сайт ${d.versions?.site?.version ?? WEB_VERSION} · App Store ${d.versions?.app_store?.version ?? "нет"} · Google Play ${d.versions?.google_play?.version ?? "нет"}`} />
       </div>
       <div className="ad-two">
         <Card><SectionTitle>Регистрации за 30 дней</SectionTitle><Bars data={s.signups_by_day.map((x: J) => ({ d: x.d, v: x.n }))} /></Card>
@@ -318,15 +318,19 @@ function GuestChat({ onAuth }: { onAuth: () => void }) {
 }
 
 function Versions({ onAuth }: { onAuth: () => void }) {
-  const [d, reload] = useLoad<J>("releases", {}, [], onAuth);
+  const [d, reload] = useLoad<J>("releases", { web_version: WEB_VERSION }, [], onAuth);
   const [ai] = useLoad<J>("ai", { days: 30 }, [], onAuth);
   const add = () => openSheet((close) => <AddRelease close={close} done={reload} onAuth={onAuth} />);
+  const edit = (channel: "app_store" | "google_play") => openSheet((close) => <SetVersion channel={channel} cur={d?.versions?.[channel]} close={close} done={reload} onAuth={onAuth} />);
   if (!d) return <Loading />;
+  const v: J = d.versions ?? {};
   return (
     <>
       <div className="ad-tiles">
-        <Card color="orange" className="ad-tile"><small>Приложение (iOS, по ссылке)</small><b>{d.ota?.version ?? "—"}</b><span>сборка {d.ota?.build ?? "—"}</span></Card>
-        <Card className="ad-tile"><small>Сайт и веб-версия</small><b>{WEB_VERSION}</b><span>сверена с приложением этой версии</span></Card>
+        <Card color="orange" className="ad-tile"><small>У тестеров (iOS, по ссылке)</small><b>{v.testers?.version ?? d.ota?.version ?? "—"}</b><span>сборка {v.testers?.build ?? d.ota?.build ?? "—"}</span></Card>
+        <Card className="ad-tile"><small>Сайт и веб-версия</small><b>{v.site?.version ?? WEB_VERSION}</b><span>сверена с приложением этой версии</span></Card>
+        <Card color="teal" className="ad-tile"><small>App Store</small><b>{v.app_store?.version ?? "—"}</b><span>{v.app_store?.version ? `${v.app_store.build ? `сборка ${v.app_store.build} · ` : ""}обновлено ${fmtDate(v.app_store.updated_at)}` : "ещё не опубликовано"}</span><Button small icon="edit" onClick={() => edit("app_store")}>Изменить</Button></Card>
+        <Card color="lavender" className="ad-tile"><small>Google Play</small><b>{v.google_play?.version ?? "—"}</b><span>{v.google_play?.version ? `${v.google_play.build ? `сборка ${v.google_play.build} · ` : ""}обновлено ${fmtDate(v.google_play.updated_at)}` : "ещё не опубликовано"}</span><Button small icon="edit" onClick={() => edit("google_play")}>Изменить</Button></Card>
       </div>
       {d.ota?.version && d.ota.version !== WEB_VERSION && <Card color="#C8402A" className="ad-alert"><Icon name="alert" size={22} /><div><b>Сайт отстаёт от приложения</b><small>Приложение {d.ota.version}, сайт {WEB_VERSION}. Правило: обновили приложение — обновили и сайт.</small></div></Card>}
       {d.ota?.notes?.length ? <Card><SectionTitle>Что нового в текущей сборке</SectionTitle><ul className="ad-notes">{d.ota.notes.map((n: string, i: number) => <li key={i}>{n}</li>)}</ul></Card> : null}
@@ -347,6 +351,23 @@ function Versions({ onAuth }: { onAuth: () => void }) {
     </>
   );
 }
+/** Версия в магазине: записывается в базу (app_versions). Пустая версия — «ещё не опубликовано». */
+function SetVersion({ channel, cur, close, done, onAuth }: { channel: "app_store" | "google_play"; cur?: J; close: () => void; done: () => void; onAuth: () => void }) {
+  const [version, setVersion] = useState<string>(cur?.version ?? "");
+  const [build, setBuild] = useState<string>(cur?.build ? String(cur.build) : "");
+  const save = async () => {
+    try { await api("version_set", { channel, version: version.trim(), build: build ? Number(build) : null }); toast("Версия записана"); close(); done(); } catch (e) { e instanceof AuthError ? onAuth() : say(e); }
+  };
+  return (
+    <>
+      <SheetHeader title={channel === "app_store" ? "Версия в App Store" : "Версия в Google Play"} action="Сохранить" onAction={save} close={close} />
+      <Field label="Версия, которая сейчас в магазине" value={version} onChange={setVersion} hint="1.16.0 — пусто, если ещё не опубликовано" />
+      <Field label="Сборка (если знаешь)" value={build} onChange={setBuild} inputMode="numeric" />
+      {channel === "app_store" && <p className="ad-hint">App Store сверяется сам: когда версия появится в каталоге Apple, она запишется автоматически.</p>}
+    </>
+  );
+}
+
 function AddRelease({ close, done, onAuth }: { close: () => void; done: () => void; onAuth: () => void }) {
   const [platform, setPlatform] = useState("web");
   const [version, setVersion] = useState(WEB_VERSION);
