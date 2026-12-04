@@ -44,6 +44,21 @@
 .plans-pay-info { display: flex; gap: 8px; margin: 14px 4px 18px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
 .plans-pay-error { margin: 0 4px 12px; font-weight: 700; color: var(--danger); }
 
+/* ---------- спасибо за подписку */
+.plans-thanks { display: grid; gap: 10px; padding: 6px 6px 4px; text-align: center; }
+.plans-thanks-art { position: relative; display: grid; place-items: center; height: 176px; }
+.plans-thanks-art .osi { animation: plan-thanks-pop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.plans-thanks-art .c1, .plans-thanks-art .c2, .plans-thanks-art .c3, .plans-thanks-art .c4 { position: absolute; animation: plan-drift 7s ease-in-out infinite; }
+.plans-thanks-art .c1 { left: 12%; top: 22px; }
+.plans-thanks-art .c2 { right: 13%; top: 14px; animation-delay: -2s; }
+.plans-thanks-art .c3 { right: 18%; bottom: 20px; animation-delay: -4s; }
+.plans-thanks-art .c4 { left: 19%; bottom: 12px; animation-delay: -5s; }
+.plans-thanks h2 { font-size: 27px; font-weight: 800; letter-spacing: -0.6px; line-height: 1.15; }
+.plans-thanks p { font-size: 15.5px; line-height: 1.4; font-weight: 600; }
+.plans-thanks small { margin-bottom: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+@keyframes plan-thanks-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .plans-thanks-art .osi { animation: none; } }
+
 /* ---------- первый вход */
 .plans-first { max-width: 1040px; margin: 0 auto; padding: 20px 16px 48px; }
 .plans-first-art { position: relative; display: grid; place-items: center; width: 280px; height: 150px; margin: 0 auto; }

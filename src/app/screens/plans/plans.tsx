@@ -259,7 +259,9 @@ export function PlanCards({ onPicked, firstRun = false }: { onPicked?: () => voi
     const ok = await openSheet<boolean>((close) => <TestPayment plan={plan} close={close} />);
     if (ok === true) {
       onPicked?.();
-      toast(tr("Готово! Теперь у тебя «{0}»", [Plans.name(plan)]));
+      // письмо «спасибо» с подтверждением оплаты — сервер шлёт его один раз на оплату
+      void sb.functions.invoke("account", { body: { action: "plan_mail" } }).catch(() => undefined);
+      await showPlanThanks(plan);
     }
   };
 
@@ -357,6 +359,30 @@ function TestPayment({ plan, close }: { plan: Plan; close: (ok?: boolean) => voi
       <p className="plans-pay-info"><Icon name="info" size={18} />{tr("Это тестовая оплата: деньги не списываются. Настоящая оплата появится позже.")}</p>
       <Collapse open={error != null}><p className="plans-pay-error" role="alert">{error}</p></Collapse>
       <Button expand color="orange" icon="card" busy={busy} onClick={() => void pay()}>{tr("Оплатить {0} (тест)", [Plans.price(plan)])}</Button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- спасибо за подписку
+
+/** Окно после оплаты: довольный Оси благодарит за поддержку. */
+export const showPlanThanks = (plan: Plan): Promise<void> =>
+  openSheet<void>((close) => <PlanThanks plan={plan} close={() => close()} />).then(() => undefined);
+
+function PlanThanks({ plan, close }: { plan: Plan; close: () => void }) {
+  return (
+    <div className="plans-thanks">
+      <div className="plans-thanks-art" aria-hidden="true">
+        <Cutout kind="star" size={34} seed={5} color={BUTTER} className="c1" />
+        <Cutout kind="spark" size={26} seed={9} color={ORANGE} className="c2" />
+        <Cutout kind="ring" size={24} seed={2} color="#9C9FDD" className="c3" />
+        <Cutout kind="spark" size={18} seed={7} color={BUTTER} className="c4" />
+        <div className="osi"><PlanArt plan={plan} size={160} /></div>
+      </div>
+      <h2>{tr("Спасибо за поддержку!")}</h2>
+      <p>{tr("«{0}» уже с тобой. Теперь мы сможем болтать больше — {1} сообщений в день. Пиши, диктуй, спрашивай: я рядом.", [Plans.name(plan), Plans.osiPerDay(plan)])}</p>
+      <small>{tr("Письмо с подтверждением уже летит на твою почту.")}</small>
+      <Button expand color="orange" onClick={close}>{tr("Ура!")}</Button>
     </div>
   );
 }
