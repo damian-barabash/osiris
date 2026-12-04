@@ -40,7 +40,7 @@ export function headFor(lang: SiteLang, page: PageKey): string {
       address: { "@type": "PostalAddress", streetAddress: COMPANY.street, postalCode: "02-786", addressLocality: "Warszawa", addressCountry: "PL" } };
     const app = { "@type": "SoftwareApplication", "@id": `${SITE_URL}/#app`, name: "OSIRIS", description: c.meta.description, url, applicationCategory: "ProductivityApplication", operatingSystem: "Web, iOS, Android", inLanguage: ["en", "pl", "ru"],
       image: og, publisher: { "@id": `${SITE_URL}/#org` },
-      offers: c.pricing.plans.map((p, i) => ({ "@type": "Offer", name: p.name, price: (lang === "en" ? ["0", "1.99", "6.99"] : ["0", "9.99", "29.99"])[i], priceCurrency: lang === "en" ? "USD" : "PLN", category: i ? "subscription" : "free" })),
+      offers: c.pricing.plans.map((p, i) => ({ "@type": "Offer", name: p.name, price: (lang === "en" ? ["0", "2.99", "6.99"] : ["0", "14.99", "29.99"])[i], priceCurrency: lang === "en" ? "USD" : "PLN", category: i ? "subscription" : "free" })),
       featureList: c.ticker.join(", ") };
     const site = { "@type": "WebSite", "@id": `${SITE_URL}/#site`, url: SITE_URL, name: "OSIRIS", inLanguage: lang, publisher: { "@id": `${SITE_URL}/#org` } };
     const faq = { "@type": "FAQPage", "@id": `${url}#faq`, inLanguage: lang, mainEntity: c.faq.items.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) };

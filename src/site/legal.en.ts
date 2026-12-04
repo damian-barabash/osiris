@@ -30,7 +30,7 @@ const en: LegalSet = {
         "You may delete your Account yourself at any time in the app or in the web version (Settings → Account → Delete account), or by sending a request to dbdcstudio@gmail.com from the email address linked to the Account. Deletion is immediate and irreversible and permanently removes your data. Details: https://myosiris.app/delete-account/",
       ] },
       { h: "5. Plans and payments", body: [
-        "The “Free” Plan costs nothing and includes the core features with the limits described in the Service. “Little Joys” (PLN 9.99 per month) and “Smarty” (PLN 29.99 per month) raise those limits, in particular the number of messages to Osi per day. Prices include taxes.",
+        "The “Free” Plan costs nothing and includes the core features with the limits described in the Service. “Little Joys” (PLN 14.99 per month) and “Smarty” (PLN 29.99 per month) raise those limits, in particular the number of messages to Osi per day. Prices include taxes.",
         "As of the effective date of these Terms, payments operate in test mode: choosing a paid Plan does not result in any charge. The Provider will announce the launch of payments in the Service and update these Terms before the first charge is made.",
         "Once payments are launched, a paid Plan will renew monthly until cancelled. You may cancel at any time with effect at the end of the paid period.",
       ] },

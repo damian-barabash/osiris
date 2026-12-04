@@ -29,7 +29,7 @@ const pl: LegalSet = {
         "Użytkownik może w każdej chwili samodzielnie usunąć Konto w aplikacji lub w wersji webowej (Ustawienia → Konto → Usuń konto) albo wysyłając prośbę na adres dbdcstudio@gmail.com z adresu przypisanego do Konta. Usunięcie Konta jest natychmiastowe i nieodwracalne oraz powoduje trwałe usunięcie danych Użytkownika. Szczegóły: https://myosiris.app/pl/delete-account/",
       ] },
       { h: "5. Plany i płatności", body: [
-        "Plan „Za darmo” jest bezpłatny i obejmuje podstawowe funkcje z limitami opisanymi w Serwisie. Plany „Małe radości” (9,99 zł miesięcznie) oraz „Mądra głowa” (29,99 zł miesięcznie) rozszerzają limity, w szczególności liczbę wiadomości do Osi w ciągu dnia. Ceny zawierają podatki.",
+        "Plan „Za darmo” jest bezpłatny i obejmuje podstawowe funkcje z limitami opisanymi w Serwisie. Plany „Małe radości” (14,99 zł miesięcznie) oraz „Mądra głowa” (29,99 zł miesięcznie) rozszerzają limity, w szczególności liczbę wiadomości do Osi w ciągu dnia. Ceny zawierają podatki.",
         "Na dzień wejścia w życie Regulaminu płatności działają w trybie testowym: wybór planu płatnego nie powoduje pobrania opłaty. O uruchomieniu płatności Usługodawca poinformuje w Serwisie oraz zaktualizuje Regulamin przed pobraniem pierwszej opłaty.",
         "Po uruchomieniu płatności plan płatny będzie odnawiany co miesiąc do czasu rezygnacji, której można dokonać w dowolnym momencie ze skutkiem na koniec opłaconego okresu.",
       ] },

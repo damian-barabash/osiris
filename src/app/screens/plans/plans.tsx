@@ -84,7 +84,7 @@ export const Plans = {
   },
 
   name: (p: Plan): string => ({ free: tr("Бесплатно"), joy: tr("Маленькие радости"), smart: tr("Умница") })[p],
-  price: (p: Plan): string => ({ free: tr("0 zł"), joy: tr("9,99 zł"), smart: tr("29,99 zł") })[p],
+  price: (p: Plan): string => ({ free: tr("0 zł"), joy: tr("14,99 zł"), smart: tr("29,99 zł") })[p],
   /** Цвет листа тарифа (null — обычный лист карточки). */
   color: (p: Plan): string | null => ({ free: null, joy: "butter", smart: "orange" })[p],
 
