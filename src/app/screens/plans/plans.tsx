@@ -1,7 +1,9 @@
 // Подписки OSIRIS — порт app/lib/screens/plans/plans.dart и plan_art.dart.
-// Оплата пока тестовая: choose_plan() на сервере просто включает тариф на 30 дней.
+// Оплата на сайте — Stripe: Checkout (оплата), портал Stripe (смена тарифа, отмена, карта, счета).
+// Тариф включает сервер (функция store, вебхук Stripe) — браузер только открывает ссылки Stripe.
+// Подписка из App Store / Google Play управляется в магазине; на сайте вторую не продаём.
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { tr } from "@/i18n";
+import { L, tr } from "@/i18n";
 import { Button, Card, Collapse, Cutout, Icon, Osi, SheetHeader, confirm, openSheet, toast, trackerIcons, type OsiMood } from "@/ui";
 import { cubicPts, ellipsePts, rrectPts, shade, wobble, type Pt } from "@/paper/wobble";
 import { sb } from "../../sb";
@@ -76,11 +78,49 @@ export const Plans = {
     void showPlans(Plans.reason(l) ?? tr("Это доступно в подписке."));
   },
 
-  /** Выбрать тариф на сервере (тестовая оплата). */
+  /** Перейти на бесплатный (платный тариф включает только оплата). */
   async choose(p: Plan): Promise<void> {
     const { error } = await sb.rpc("choose_plan", { p_plan: p });
     if (error) throw error;
     await store.reloadProfile();
+  },
+
+  /** Действующая подписка оформлена на сайте (Stripe). */
+  get fromWeb(): boolean { return store.profile?.planSource === "web" && Plans.current !== "free"; },
+  /** Действующая подписка из App Store / Google Play. */
+  get fromStore(): boolean { return store.profile?.planSource === "store" && Plans.current !== "free"; },
+
+  /** Ссылка Stripe: оплата тарифа или (если подписка на сайте уже есть) портал. Уводит со страницы. */
+  async checkout(plan: Plan): Promise<void> {
+    const { data, error } = await sb.functions.invoke("store", { body: { action: "stripe_checkout", plan, lang: L.code } });
+    if (error || !data?.url) throw new Error(await stripeErr(error, data));
+    window.location.assign(data.url);
+  },
+
+  /** Портал Stripe: сменить тариф, отменить, поменять карту, скачать счета. */
+  async manage(): Promise<void> {
+    const { data, error } = await sb.functions.invoke("store", { body: { action: "stripe_portal", lang: L.code } });
+    if (error || !data?.url) throw new Error(await stripeErr(error, data));
+    window.location.assign(data.url);
+  },
+
+  /** Вернулись с оплаты (?paid=cs_…): сразу записать подписку и сказать спасибо. */
+  async afterCheckout(): Promise<void> {
+    const sid = new URLSearchParams(window.location.search).get("paid");
+    if (!sid) return;
+    history.replaceState(null, "", window.location.pathname + window.location.hash);
+    for (let i = 0; i < 6; i++) {
+      const { data } = await sb.functions.invoke("store", { body: { action: "stripe_sync", session_id: sid } });
+      if (data?.active && (data.plan === "joy" || data.plan === "smart")) {
+        await store.reloadProfile();
+        await showPlanThanks(data.plan);
+        return;
+      }
+      if (!data?.pending) break;
+      await new Promise((r) => setTimeout(r, 1500)); // оплата ещё подтверждается (3-D Secure, BLIK)
+    }
+    await store.reloadProfile();
+    toast(tr("Оплата ещё подтверждается. Подписка включится сама, как только банк её подтвердит."));
   },
 
   name: (p: Plan): string => ({ free: tr("Бесплатно"), joy: tr("Маленькие радости"), smart: tr("Умница") })[p],
@@ -244,6 +284,15 @@ export function PlanCards({ onPicked, firstRun = false }: { onPicked?: () => voi
   const pick = async (plan: Plan) => {
     if (busy) return;
     if (plan === "free") {
+      // платную подписку отменяют там, где оформили: на сайте — в портале Stripe
+      if (!firstRun && Plans.fromWeb) {
+        if (await confirm(tr("Подписку отменяют в разделе «Управлять подпиской». Она продолжит действовать до конца оплаченного месяца."), { action: tr("Открыть"), danger: false })) await manage();
+        return;
+      }
+      if (!firstRun && Plans.fromStore) {
+        toast(tr("Подписка оформлена в App Store или Google Play — отменить её можно там же, где оформляли."));
+        return;
+      }
       if (!firstRun && Plans.current !== "free" && !(await confirm(tr("Перейти на бесплатный план?"), { action: tr("Перейти"), danger: false }))) return;
       setBusy("free");
       try {
@@ -256,13 +305,21 @@ export function PlanCards({ onPicked, firstRun = false }: { onPicked?: () => voi
       }
       return;
     }
-    const ok = await openSheet<boolean>((close) => <TestPayment plan={plan} close={close} />);
-    if (ok === true) {
-      onPicked?.();
-      // письмо «спасибо» с подтверждением оплаты — сервер шлёт его один раз на оплату
-      void sb.functions.invoke("account", { body: { action: "plan_mail" } }).catch(() => undefined);
-      await showPlanThanks(plan);
+    if (Plans.fromStore) {
+      toast(tr("Подписка оформлена в App Store или Google Play — сменить её можно там же, где оформляли."));
+      return;
     }
+    setBusy(plan);
+    try {
+      await Plans.checkout(plan); // уводит на страницу оплаты Stripe
+    } catch (e) {
+      toast(tr("Не получилось открыть оплату: {0}", [errText(e)]), "error");
+      setBusy(null);
+    }
+  };
+
+  const manage = async () => {
+    try { await Plans.manage(); } catch (e) { toast(tr("Не получилось: {0}", [errText(e)]), "error"); }
   };
 
   return (
@@ -282,7 +339,16 @@ export function PlanCards({ onPicked, firstRun = false }: { onPicked?: () => voi
           </div>
         ))}
       </div>
-      <p className="plans-note">{tr("Оплата пока тестовая: деньги не списываются. Платная подписка действует 30 дней, сменить можно в любой момент в настройках.")}</p>
+      <p className="plans-note">
+        {tr("Подписка продлевается каждый месяц, пока ты её не отменишь. Отменить можно в любой момент — она продолжит действовать до конца оплаченного месяца. Оплата картой, Apple Pay или Google Pay через Stripe.")}
+        {" "}
+        <a href={`/${L.code === "en" ? "" : L.code + "/"}terms/`} target="_blank" rel="noreferrer">{tr("Пользовательское соглашение")}</a>
+        {" · "}
+        <a href={`/${L.code === "en" ? "" : L.code + "/"}privacy/`} target="_blank" rel="noreferrer">{tr("Политика конфиденциальности")}</a>
+      </p>
+      {!firstRun && Plans.fromWeb && (
+        <div className="plans-manage"><Button icon="card" onClick={() => void manage()}>{tr("Управлять подпиской")}</Button></div>
+      )}
     </div>
   );
 }
@@ -330,37 +396,16 @@ function PlanCard({ plan, current, lifetime, until, busy, onPick }: { plan: Plan
   );
 }
 
-/** Тестовая оплата: настоящего платежа нет, сервер просто включает тариф. */
-function TestPayment({ plan, close }: { plan: Plan; close: (ok?: boolean) => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const pay = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await new Promise((r) => setTimeout(r, 700)); // «платёж»
-      await Plans.choose(plan);
-      close(true);
-    } catch (e) {
-      setError(tr("Не получилось: {0}", [errText(e)]));
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="plans-pay">
-      <SheetHeader title={tr("Оплата")} sub={tr("Тестовый режим")} close={() => close()} />
-      <Card color={Plans.color(plan)} seed={77} className="plans-pay-card">
-        <div>
-          <b>{Plans.name(plan)}</b>
-          <span>{tr("на 30 дней")}</span>
-        </div>
-        <strong>{Plans.price(plan)}</strong>
-      </Card>
-      <p className="plans-pay-info"><Icon name="info" size={18} />{tr("Это тестовая оплата: деньги не списываются. Настоящая оплата появится позже.")}</p>
-      <Collapse open={error != null}><p className="plans-pay-error" role="alert">{error}</p></Collapse>
-      <Button expand color="orange" icon="card" busy={busy} onClick={() => void pay()}>{tr("Оплатить {0} (тест)", [Plans.price(plan)])}</Button>
-    </div>
-  );
+/** Текст ошибки функции store (stripe_checkout / stripe_portal). */
+async function stripeErr(error: unknown, data: unknown): Promise<string> {
+  let code = (data as { error?: string } | null)?.error;
+  // supabase-js кладёт тело ответа с ошибкой в error.context
+  const ctx = (error as { context?: Response } | null)?.context;
+  if (!code && ctx && typeof ctx.json === "function") { try { code = (await ctx.clone().json())?.error; } catch { /* не JSON */ } }
+  if (code === "store_sub") return tr("Подписка оформлена в App Store или Google Play — сменить её можно там же, где оформляли.");
+  if (code === "lifetime") return tr("У тебя подписка навсегда — платить не нужно.");
+  if (code === "no_customer") return tr("Подписка на сайте не найдена.");
+  return code ?? errText(error);
 }
 
 // ---------------------------------------------------------------- спасибо за подписку

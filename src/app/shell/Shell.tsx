@@ -57,6 +57,14 @@ export function Shell() {
 
   useEffect(() => { s.onPlanBlocked = Plans.onServerBlock; return () => { s.onPlanBlocked = null; }; }, [s]);
 
+  // вернулись со страницы оплаты Stripe — включить подписку и сказать спасибо
+  const paidChecked = useRef(false);
+  useEffect(() => {
+    if (!s.loaded || !p || paidChecked.current) return;
+    paidChecked.current = true;
+    void Plans.afterCheckout();
+  }, [s.loaded, p]);
+
   // тосты из хранилища: «Готово ✓ Следующий раз — …», ошибки сервера
   useEffect(() => {
     if (s.notice) { toast(s.notice); s.clearNotice(); }

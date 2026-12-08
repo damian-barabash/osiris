@@ -31,8 +31,9 @@ const en: LegalSet = {
       ] },
       { h: "5. Plans and payments", body: [
         "The “Free” Plan costs nothing and includes the core features with the limits described in the Service. “Little Joys” (PLN 14.99 per month) and “Smarty” (PLN 29.99 per month) raise those limits, in particular the number of messages to Osi per day. Prices include taxes.",
-        "As of the effective date of these Terms, payments operate in test mode: choosing a paid Plan does not result in any charge. The Provider will announce the launch of payments in the Service and update these Terms before the first charge is made.",
-        "Once payments are launched, a paid Plan will renew monthly until cancelled. You may cancel at any time with effect at the end of the paid period.",
+        "A paid Plan can be bought: in the iPhone app — through the App Store (Apple); in the Android app — through Google Play (Google); on the myosiris.app website — by card, Apple Pay or Google Pay via Stripe Payments Europe, Ltd. When paying on the website in US dollars, the prices are USD 2.99 and USD 6.99 per month respectively.",
+        "A paid Plan renews automatically every month and is charged in advance for each next month until cancelled. You may cancel at any time with effect at the end of the paid period: for a website subscription — in Settings → Subscription → Manage subscription; for an App Store or Google Play subscription — in that store's settings. A plan change on the website takes effect immediately and the price difference is prorated.",
+        "For subscriptions bought in the App Store and Google Play, payments, refunds and receipts are handled by Apple and Google under their own rules. For website subscriptions you receive a payment confirmation by email, and invoices are available under “Manage subscription”. Deleting your Account ends a website subscription with no further charges.",
       ] },
       { h: "6. Right of withdrawal", body: [
         "A consumer (and a sole trader treated as a consumer under Polish law) may withdraw from a distance contract within 14 days without giving a reason by sending a statement to dbdcstudio@gmail.com.",
@@ -121,7 +122,9 @@ const en: LegalSet = {
           "Anthropic — generating the Osi assistant's answers (USA);",
           "Google and Apple — sign-in with Google or Apple, if you use it;",
           "Apple and Google (Firebase) — delivery of push notifications to the mobile apps;",
-          "GitHub — website hosting (USA).",
+          "GitHub — website hosting (USA);",
+          "Stripe — payment processing on the website (Stripe Payments Europe, Ltd., Ireland); card details go directly to Stripe, we never see or store them;",
+          "Apple and Google — payment processing in the App Store and Google Play, if you buy a subscription in the app.",
         ],
         "Friends you add see only the data described in the Terms (titles, times and places; mood only with consent). Reports about users and about Osi's replies are seen only by people authorised to moderate. We do not sell data or share it for advertising.",
       ] },

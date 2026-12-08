@@ -2,6 +2,8 @@
 .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; align-items: stretch; }
 .plans-grid > div { display: grid; min-width: 0; }
 .plans-note { max-width: 560px; margin: 16px auto 0; padding: 0 8px; text-align: center; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+.plans-note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.plans-manage { display: flex; justify-content: center; margin-top: 14px; }
 
 .plan-card { display: flex; flex-direction: column; min-width: 0; }
 .plan-card.plan-free { box-shadow: inset 0 0 0 1.5px var(--line), 0 var(--lift) 0 color-mix(in srgb, var(--sheet) 86%, #000), 0 calc(var(--lift) * 2.4) calc(var(--lift) * 3.6) var(--shadow); }

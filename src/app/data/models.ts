@@ -29,6 +29,8 @@ export class Profile extends Model {
   get plan(): string { return this.raw.plan ?? "free"; }
   get planUntil() { return dt(this.raw.plan_until); }
   get planLifetime() { return this.raw.plan_lifetime === true; }
+  /** Откуда тариф: store (App Store / Google Play), web (Stripe), gift, admin, test. */
+  get planSource(): string | null { return (this.raw.plan_source as string | null) ?? null; }
   get planChosen() { return !("plan_chosen_at" in this.raw) || this.raw.plan_chosen_at != null; }
   /** Свой список «Что влияет» в опросе настроения (null — стандартный). */
   get moodTags(): string[] | null { return this.raw.mood_tags ?? null; }

@@ -30,8 +30,9 @@ const pl: LegalSet = {
       ] },
       { h: "5. Plany i płatności", body: [
         "Plan „Za darmo” jest bezpłatny i obejmuje podstawowe funkcje z limitami opisanymi w Serwisie. Plany „Małe radości” (14,99 zł miesięcznie) oraz „Mądra głowa” (29,99 zł miesięcznie) rozszerzają limity, w szczególności liczbę wiadomości do Osi w ciągu dnia. Ceny zawierają podatki.",
-        "Na dzień wejścia w życie Regulaminu płatności działają w trybie testowym: wybór planu płatnego nie powoduje pobrania opłaty. O uruchomieniu płatności Usługodawca poinformuje w Serwisie oraz zaktualizuje Regulamin przed pobraniem pierwszej opłaty.",
-        "Po uruchomieniu płatności plan płatny będzie odnawiany co miesiąc do czasu rezygnacji, której można dokonać w dowolnym momencie ze skutkiem na koniec opłaconego okresu.",
+        "Plan płatny można wykupić: w aplikacji na iPhone — przez App Store (Apple), w aplikacji na Androida — przez Google Play (Google), na stronie myosiris.app — kartą płatniczą, Apple Pay lub Google Pay za pośrednictwem Stripe Payments Europe, Ltd. Przy płatności na stronie w dolarach amerykańskich cena wynosi odpowiednio 2,99 USD i 6,99 USD miesięcznie.",
+        "Plan płatny odnawia się automatycznie co miesiąc, a opłata jest pobierana z góry za każdy kolejny miesiąc, do czasu rezygnacji. Zrezygnować można w każdej chwili ze skutkiem na koniec opłaconego okresu: dla subskrypcji ze strony — w Ustawieniach → Subskrypcja → Zarządzaj subskrypcją, dla subskrypcji z App Store lub Google Play — w ustawieniach tego sklepu. Zmiana planu na stronie następuje od razu, a różnica w cenie jest rozliczana proporcjonalnie.",
+        "Za subskrypcje kupione w App Store i Google Play płatności, zwroty i paragony obsługują odpowiednio Apple i Google na swoich zasadach. Za subskrypcje ze strony Użytkownik otrzymuje potwierdzenie płatności e-mailem, a rachunki są dostępne w sekcji „Zarządzaj subskrypcją”. Usunięcie Konta kończy subskrypcję ze strony bez dalszych opłat.",
       ] },
       { h: "6. Prawo odstąpienia od umowy", body: [
         "Konsument oraz przedsiębiorca na prawach konsumenta może odstąpić od umowy zawartej na odległość w terminie 14 dni bez podania przyczyny, składając oświadczenie na adres dbdcstudio@gmail.com.",
@@ -120,7 +121,9 @@ const pl: LegalSet = {
           "Anthropic — generowanie odpowiedzi asystenta Osi (USA);",
           "Google i Apple — logowanie kontem Google lub Apple, o ile Użytkownik z niego korzysta;",
           "Apple oraz Google (Firebase) — dostarczanie powiadomień push do aplikacji mobilnych;",
-          "GitHub — hosting strony internetowej (USA).",
+          "GitHub — hosting strony internetowej (USA);",
+          "Stripe — obsługa płatności na stronie (Stripe Payments Europe, Ltd., Irlandia); dane karty trafiają bezpośrednio do Stripe, my ich nie widzimy ani nie przechowujemy;",
+          "Apple i Google — obsługa płatności w App Store i Google Play, o ile Użytkownik kupuje subskrypcję w aplikacji.",
         ],
         "Znajomi dodani przez Użytkownika widzą wyłącznie dane opisane w Regulaminie (nazwy, terminy i miejsca; nastrój tylko za zgodą). Zgłoszenia dotyczące użytkowników i odpowiedzi Osi widzą wyłącznie osoby upoważnione do moderacji. Danych nie sprzedajemy i nie udostępniamy w celach reklamowych.",
       ] },
