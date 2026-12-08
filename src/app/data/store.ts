@@ -92,18 +92,31 @@ class Store {
 
   private async fetch(t: Table): Promise<Row[]> {
     const since = new Date(Date.now() - 400 * 86400_000);
-    let q;
-    switch (t) {
-      case "profiles": q = sb.from(t).select().eq("id", this.uid!); break;
-      case "moods": q = sb.from(t).select().gte("created_at", since.toISOString()).order("created_at"); break;
-      case "ai_messages": q = sb.from(t).select().order("created_at", { ascending: false }).limit(200); break;
-      case "work_sessions": q = sb.from(t).select().gte("started_at", since.toISOString()).order("started_at"); break;
-      case "work_extras": q = sb.from(t).select().gte("done_on", dateOnly(since)); break;
-      default: q = sb.from(t).select().order("created_at");
+    if (t === "profiles" || t === "ai_messages") {
+      const q = t === "profiles"
+        ? sb.from(t).select().eq("id", this.uid!)
+        : sb.from(t).select().order("created_at", { ascending: false }).limit(200);
+      const { data, error } = await q;
+      if (error) throw error;
+      return t === "ai_messages" ? (data as Row[]).reverse() : (data as Row[]);
     }
-    const { data, error } = await q;
-    if (error) throw error;
-    return t === "ai_messages" ? (data as Row[]).reverse() : (data as Row[]);
+    // Сервер отдаёт не больше 1000 строк за запрос (max_rows) — читаем страницами,
+    // иначе при 1000+ событиях самые новые пропадают.
+    const PAGE = 1000;
+    const out: Row[] = [];
+    for (let from = 0; ; from += PAGE) {
+      let q;
+      switch (t) {
+        case "moods": q = sb.from(t).select().gte("created_at", since.toISOString()).order("created_at").order("id"); break;
+        case "work_sessions": q = sb.from(t).select().gte("started_at", since.toISOString()).order("started_at").order("id"); break;
+        case "work_extras": q = sb.from(t).select().gte("done_on", dateOnly(since)).order("id"); break;
+        default: q = sb.from(t).select().order("created_at").order("id");
+      }
+      const { data, error } = await q.range(from, from + PAGE - 1);
+      if (error) throw error;
+      out.push(...(data as Row[]));
+      if ((data as Row[]).length < PAGE) return out;
+    }
   }
 
   /** Перечитать одну таблицу с сервера. */
