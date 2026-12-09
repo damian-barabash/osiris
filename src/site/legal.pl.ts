@@ -2,7 +2,7 @@
 import type { LegalSet } from "./legal";
 
 const pl: LegalSet = {
-  updated: "Obowiązuje od 26 listopada 2026 r.",
+  updated: "Obowiązuje od 4 grudnia 2026 r.",
   terms: {
     title: "Regulamin serwisu OSIRIS",
     intro: "Regulamin określa zasady korzystania z serwisu i aplikacji OSIRIS dostępnych pod adresem myosiris.app oraz w aplikacjach mobilnych. Prosimy o uważną lekturę przed założeniem konta.",

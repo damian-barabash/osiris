@@ -2,7 +2,7 @@
 import type { LegalSet } from "./legal";
 
 const en: LegalSet = {
-  updated: "Effective from 26 November 2026",
+  updated: "Effective from 4 December 2026",
   note: "This is a translation provided for convenience. In case of any discrepancy, the Polish version prevails.",
   terms: {
     title: "OSIRIS Terms of Service",
