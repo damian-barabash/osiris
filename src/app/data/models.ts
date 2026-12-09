@@ -151,7 +151,8 @@ export class Stage extends Model {
 }
 
 export class Entry extends Model {
-  readonly on = date(this.raw.entry_on)!;
+  // офлайн-запись может прийти без даты (её ставит база) — тогда сегодня
+  readonly on = date(this.raw.entry_on) ?? new Date();
   get trackerId(): string { return this.raw.tracker_id; }
   get amount() { return num(this.raw.amount); }
   get note(): string { return this.raw.note ?? ""; }

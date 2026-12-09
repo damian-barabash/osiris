@@ -530,7 +530,7 @@ async function run(actions: Row[]): Promise<number> {
       case "add_tracker_entry": {
         const tid = idOf(a, "tracker_id", "tracker_ref", (id) => !!s.tracker(id));
         if (!tid) return false;
-        await s.insert("tracker_entries", { tracker_id: tid, amount: num(a.amount) ?? 1, note: str(a.note, 2000) ?? "" });
+        await s.insert("tracker_entries", { tracker_id: tid, amount: num(a.amount) ?? 1, note: str(a.note, 2000) ?? "", entry_on: dateOnly(new Date()) });
         return true;
       }
       case "set_stage_status": {
